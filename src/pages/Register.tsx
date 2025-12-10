@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
+import { 
+  validateUsername, 
+  validatePassword, 
+  validateName, 
+  validatePasswordMatch,
+  validateEmail 
+} from '../utils/validators';
 
 export const Register = () => {
   const navigate = useNavigate();
@@ -17,7 +24,6 @@ export const Register = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Redirigir si ya está autenticado
   useEffect(() => {
     if (user) {
       navigate('/');
@@ -29,7 +35,7 @@ export const Register = () => {
       ...formData,
       [e.target.name]: e.target.value,
     });
-    // Limpiar error del campo cuando el usuario empieza a escribir
+
     if (errors[e.target.name]) {
       setErrors({
         ...errors,
@@ -41,29 +47,34 @@ export const Register = () => {
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    // Validar username
-    if (formData.username.length < 3) {
-      newErrors.username = 'El nombre de usuario debe tener al menos 3 caracteres';
+    const emailValidation = validateEmail(formData.email);
+    if (!emailValidation.isValid) {
+      newErrors.email = emailValidation.error!;
     }
 
-    // Validar password
-    if (formData.password.length < 6) {
-      newErrors.password = 'La contraseña debe tener al menos 6 caracteres';
+    const usernameValidation = validateUsername(formData.username);
+    if (!usernameValidation.isValid) {
+      newErrors.username = usernameValidation.error!;
     }
 
-    // Validar confirmación de password
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Las contraseñas no coinciden';
+    const passwordValidation = validatePassword(formData.password);
+    if (!passwordValidation.isValid) {
+      newErrors.password = passwordValidation.error!;
     }
 
-    // Validar nombre
-    if (formData.nombre.trim().length < 2) {
-      newErrors.nombre = 'El nombre debe tener al menos 2 caracteres';
+    const passwordMatchValidation = validatePasswordMatch(formData.password, formData.confirmPassword);
+    if (!passwordMatchValidation.isValid) {
+      newErrors.confirmPassword = passwordMatchValidation.error!;
     }
 
-    // Validar apellido
-    if (formData.apellido.trim().length < 2) {
-      newErrors.apellido = 'El apellido debe tener al menos 2 caracteres';
+    const nombreValidation = validateName(formData.nombre);
+    if (!nombreValidation.isValid) {
+      newErrors.nombre = nombreValidation.error!;
+    }
+
+    const apellidoValidation = validateName(formData.apellido);
+    if (!apellidoValidation.isValid) {
+      newErrors.apellido = apellidoValidation.error!;
     }
 
     setErrors(newErrors);
@@ -78,7 +89,7 @@ export const Register = () => {
     }
 
     setIsSubmitting(true);
-    setErrors({}); // Limpiar errores previos
+    setErrors({});
 
     try {
       const success = await register(
@@ -90,12 +101,11 @@ export const Register = () => {
       );
 
       if (success) {
-        // NO navegar automáticamente
-        // El useEffect se encargará de redirigir cuando el usuario esté cargado
-        console.log('✅ Registro exitoso, esperando carga de datos...');
+        setTimeout(() => {
+          navigate('/');
+        }, 100);
       }
     } catch (error) {
-      console.error('Error en registro:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -121,9 +131,7 @@ export const Register = () => {
             <p className="text-gray-600 text-sm">Únete a la comunidad</p>
           </div>
 
-          {/* Formulario */}
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Username */}
             <div>
               <label
                 htmlFor="username"
@@ -150,9 +158,7 @@ export const Register = () => {
               )}
             </div>
 
-            {/* Nombre y Apellido en grid */}
             <div className="grid grid-cols-2 gap-4">
-              {/* Nombre */}
               <div>
                 <label
                   htmlFor="nombre"
@@ -179,7 +185,6 @@ export const Register = () => {
                 )}
               </div>
 
-              {/* Apellido */}
               <div>
                 <label
                   htmlFor="apellido"
@@ -207,7 +212,6 @@ export const Register = () => {
               </div>
             </div>
 
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -227,7 +231,6 @@ export const Register = () => {
               />
             </div>
 
-            {/* Password */}
             <div>
               <label
                 htmlFor="password"
@@ -254,7 +257,6 @@ export const Register = () => {
               )}
             </div>
 
-            {/* Confirm Password */}
             <div>
               <label
                 htmlFor="confirmPassword"
@@ -281,7 +283,6 @@ export const Register = () => {
               )}
             </div>
 
-            {/* Botón de Submit */}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -292,7 +293,6 @@ export const Register = () => {
             </button>
           </form>
 
-          {/* Footer */}
           <div className="mt-6 text-center">
             <p className="text-gray-600 text-sm">
               ¿Ya tienes cuenta?{' '}
@@ -305,7 +305,6 @@ export const Register = () => {
             </p>
           </div>
 
-          {/* Link a Home */}
           <div className="mt-4 text-center">
             <Link
               to="/"

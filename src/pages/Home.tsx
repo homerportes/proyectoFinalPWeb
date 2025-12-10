@@ -1,86 +1,20 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabase/client';
-import type { Post } from '../supabase/client';
 import { PostForm } from '../components/PostForm';
 import { PostCard } from '../components/PostCard';
-import toast from 'react-hot-toast';
+import { usePosts } from '../hooks/usePosts';
+import { useAuth } from '../contexts/AuthContext';
 
 export const Home = () => {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // Cargar posts de la base de datos
-  const fetchPosts = async () => {
-    try {
-      console.log('📥 Cargando posts...');
-      const { data, error } = await supabase
-        .from('posts')
-        .select(
-          `
-          *,
-          users (
-            id,
-            username,
-            nombre,
-            apellido
-          )
-        `
-        )
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('❌ Error al cargar posts:', error);
-        throw error;
-      }
-
-      console.log(`✅ Posts cargados: ${data?.length || 0}`);
-      setPosts(data || []);
-    } catch (error) {
-      console.error('Error fetching posts:', error);
-      toast.error('Error al cargar las publicaciones');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Cargar posts al montar el componente
-  useEffect(() => {
-    fetchPosts();
-
-    // Suscribirse a cambios en tiempo real
-    const channel = supabase
-      .channel('posts_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'posts',
-        },
-        () => {
-          // Recargar posts cuando se inserta uno nuevo
-          fetchPosts();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
+  const { user } = useAuth();
+  const { posts, loading, hasMore, loadMore, refreshPosts } = usePosts();
 
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="container mx-auto px-4 py-6 max-w-2xl">
-        {/* Formulario para crear posts */}
         <div className="mb-8">
-          <PostForm onPostCreated={fetchPosts} />
+          <PostForm onPostCreated={refreshPosts} />
         </div>
-
-        {/* Lista de posts */}
         <div className="space-y-4">
           {loading ? (
-            // Loading skeleton
             <div className="space-y-6">
               {[1, 2, 3].map((i) => (
                 <div
@@ -102,7 +36,6 @@ export const Home = () => {
               ))}
             </div>
           ) : posts.length === 0 ? (
-            // Estado vacío
             <div className="bg-white border border-gray-300 p-12 text-center">
               <svg
                 className="w-16 h-16 mx-auto text-gray-300 mb-4"
@@ -125,11 +58,21 @@ export const Home = () => {
               </p>
             </div>
           ) : (
-            // Posts
             <>
               {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
+                <PostCard key={post.id} post={post} user={user} />
               ))}
+              
+              {hasMore && (
+                <div className="text-center py-8">
+                  <button
+                    onClick={loadMore}
+                    className="bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-6 rounded transition-colors"
+                  >
+                    Cargar más publicaciones
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

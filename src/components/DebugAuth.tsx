@@ -1,10 +1,9 @@
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 
 export const DebugAuth = () => {
-  const { user, session, loading } = useAuth();
+  const { user, loading } = useAuth();
 
-  // Solo mostrar en desarrollo
-  if (import.meta.env.PROD) return null;
+  if (import.meta.env.MODE === 'production') return null;
 
   return (
     <div className="fixed bottom-4 right-4 bg-black bg-opacity-90 text-white p-4 rounded-lg shadow-lg text-xs font-mono max-w-sm z-50">
@@ -21,10 +20,6 @@ export const DebugAuth = () => {
         </div>
         
         <div>
-          <strong className="text-gray-400">Session:</strong> {session ? '✅ Existe' : '❌ Null'}
-        </div>
-        
-        <div>
           <strong className="text-gray-400">User:</strong> {user ? '✅ Existe' : '❌ Null'}
         </div>
         
@@ -33,12 +28,6 @@ export const DebugAuth = () => {
             <div><strong className="text-gray-400">Username:</strong> {user.username}</div>
             <div><strong className="text-gray-400">Nombre:</strong> {user.nombre} {user.apellido}</div>
             <div><strong className="text-gray-400">ID:</strong> {user.id.slice(0, 8)}...</div>
-          </div>
-        )}
-        
-        {session && (
-          <div className="pt-2 border-t border-gray-600 space-y-1">
-            <div><strong className="text-gray-400">Email:</strong> {session.user.email}</div>
           </div>
         )}
       </div>

@@ -1,13 +1,10 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 
 export const Header = () => {
   const { user, logout, loading } = useAuth();
 
-  console.log('🎨 Header renderizado:', { user: user?.username, loading });
-
   const handleLogout = async () => {
-    console.log('🚪 Cerrando sesión...');
     await logout();
   };
 
@@ -15,7 +12,6 @@ export const Header = () => {
     <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
-          {/* Logo y nombre */}
           <Link to="/" className="flex items-center space-x-2 hover:bg-gray-100 px-3 py-2 rounded-lg transition-colors">
             <div className="bg-orange-500 p-2 rounded-full">
               <svg
@@ -31,7 +27,6 @@ export const Header = () => {
             <h1 className="text-xl font-bold text-gray-900">MuroInteractivo</h1>
           </Link>
 
-          {/* Navegación y Usuario */}
           <nav className="flex items-center space-x-3">
             {loading ? (
               <div className="flex items-center space-x-2 px-3 py-1.5">

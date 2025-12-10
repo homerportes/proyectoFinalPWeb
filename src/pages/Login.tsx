@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 
 export const Login = () => {
   const navigate = useNavigate();
@@ -12,7 +12,6 @@ export const Login = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Redirigir si ya está autenticado
   useEffect(() => {
     if (user) {
       navigate('/');
@@ -32,14 +31,11 @@ export const Login = () => {
 
     try {
       const success = await login(formData.email, formData.password);
-
       if (success) {
-        // NO navegar automáticamente
-        // El useEffect se encargará de redirigir cuando el usuario esté cargado
-        console.log('✅ Login exitoso, esperando carga de datos...');
+        setTimeout(() => navigate('/'), 100);
       }
     } catch (error) {
-      console.error('Error en login:', error);
+      console.error('Login error:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -48,9 +44,7 @@ export const Login = () => {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full">
-        {/* Card */}
         <div className="bg-white border border-gray-300 p-8">
-          {/* Header */}
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-500 rounded-full mb-4">
               <svg
@@ -68,9 +62,7 @@ export const Login = () => {
             <p className="text-gray-600 text-sm">Bienvenido de nuevo</p>
           </div>
 
-          {/* Formulario */}
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email */}
             <div>
               <label
                 htmlFor="email"
@@ -90,7 +82,6 @@ export const Login = () => {
               />
             </div>
 
-            {/* Password */}
             <div>
               <label
                 htmlFor="password"
@@ -110,7 +101,6 @@ export const Login = () => {
               />
             </div>
 
-            {/* Botón de Submit */}
             <button
               type="submit"
               disabled={isSubmitting}
@@ -121,7 +111,6 @@ export const Login = () => {
             </button>
           </form>
 
-          {/* Footer */}
           <div className="mt-6 text-center">
             <p className="text-gray-600 text-sm">
               ¿Nuevo en MuroInteractivo?{' '}
@@ -134,7 +123,6 @@ export const Login = () => {
             </p>
           </div>
 
-          {/* Link a Home */}
           <div className="mt-4 text-center">
             <Link
               to="/"

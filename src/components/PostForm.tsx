@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabase/client';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
+import { validateImage, validatePostContent } from '../utils/validators';
+import { ERROR_MESSAGES, TOAST_DURATION } from '../constants/config';
 
 interface PostFormProps {
   onPostCreated: () => void;
@@ -15,21 +17,13 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  console.log('📝 PostForm renderizado:', { user: user?.username || 'no autenticado' });
-
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validar tipo de archivo
-    if (!file.type.startsWith('image/')) {
-      toast.error('Solo se permiten imágenes');
-      return;
-    }
-
-    // Validar tamaño (máximo 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('La imagen no puede superar 5MB');
+    const validation = validateImage(file);
+    if (!validation.isValid) {
+      toast.error(validation.error!, { duration: TOAST_DURATION.ERROR });
       return;
     }
 
@@ -51,19 +45,14 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validaciones
     if (!user) {
-      toast.error('Debes iniciar sesión para publicar');
+      toast.error(ERROR_MESSAGES.LOGIN_REQUIRED, { duration: TOAST_DURATION.ERROR });
       return;
     }
 
-    if (!contenido.trim()) {
-      toast.error('El contenido no puede estar vacío');
-      return;
-    }
-
-    if (contenido.length > 500) {
-      toast.error('El contenido no puede exceder 500 caracteres');
+    const contentValidation = validatePostContent(contenido);
+    if (!contentValidation.isValid) {
+      toast.error(contentValidation.error!, { duration: TOAST_DURATION.ERROR });
       return;
     }
 
@@ -72,22 +61,19 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
     try {
       let imagenUrl = null;
 
-      // Si hay imagen, subirla a Supabase Storage
       if (imagen && user) {
         const fileExt = imagen.name.split('.').pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('post-images')
           .upload(fileName, imagen);
 
         if (uploadError) {
-          console.error('Error subiendo imagen:', uploadError);
           toast.error('Error al subir la imagen');
           throw uploadError;
         }
 
-        // Obtener URL pública de la imagen
         const { data: urlData } = supabase.storage
           .from('post-images')
           .getPublicUrl(fileName);
@@ -95,7 +81,6 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
         imagenUrl = urlData.publicUrl;
       }
 
-      // Insertar post en la base de datos
       const { error } = await supabase.from('posts').insert([
         {
           user_id: user.id,
@@ -106,14 +91,12 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
 
       if (error) throw error;
 
-      // Limpiar formulario y notificar éxito
+      toast.success('¡Publicación creada exitosamente!');
       setContenido('');
       setImagen(null);
       setPreviewUrl(null);
-      toast.success('¡Publicación creada exitosamente!');
       onPostCreated();
     } catch (error) {
-      console.error('Error creating post:', error);
       toast.error('Error al crear la publicación');
     } finally {
       setIsSubmitting(false);
@@ -136,7 +119,6 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
   return (
     <div className="bg-white border border-gray-300 p-4 mb-4">
       <form onSubmit={handleSubmit}>
-        {/* Header del formulario */}
         <div className="flex items-start space-x-3 mb-3">
           <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-red-500 rounded-full flex items-center justify-center flex-shrink-0">
             <span className="text-white font-bold text-sm">
@@ -147,7 +129,6 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-2">Publicar como <span className="font-medium text-gray-900">u/{user.username}</span></p>
 
-            {/* Textarea para el contenido */}
             <textarea
               value={contenido}
               onChange={(e) => setContenido(e.target.value)}
@@ -183,11 +164,8 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
           </div>
         </div>
 
-        {/* Footer del formulario */}
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-200">
-          {/* Botón de imagen y contador */}
           <div className="flex items-center space-x-3">
-            {/* Botón para seleccionar imagen */}
             <label className="cursor-pointer text-gray-600 hover:text-orange-500 transition-colors">
               <input
                 type="file"
@@ -201,7 +179,6 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
               </svg>
             </label>
 
-            {/* Contador de caracteres */}
             <div className="text-xs text-gray-500">
             {isOverLimit ? (
               <span className="text-red-600 font-semibold">
@@ -215,7 +192,6 @@ export const PostForm = ({ onPostCreated }: PostFormProps) => {
             </div>
           </div>
 
-          {/* Botón de publicar */}
           <button
             type="submit"
             disabled={isSubmitting || !contenido.trim() || isOverLimit}

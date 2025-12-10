@@ -9,25 +9,20 @@ export const VerifySetup = () => {
   useEffect(() => {
     const checkSetup = async () => {
       try {
-        console.log('🔍 Verificando configuración de Supabase...');
-        
-        // Intentar consultar la tabla users
         const { error: usersError } = await supabase
           .from('users')
           .select('id')
           .limit(1);
 
         if (usersError) {
-          console.error('❌ Error al consultar tabla users:', usersError);
           setError(usersError.message);
           setTablesExist(false);
         } else {
-          console.log('✅ Tabla users existe y es accesible');
           setTablesExist(true);
         }
-      } catch (err: any) {
-        console.error('❌ Error verificando setup:', err);
-        setError(err.message);
+      } catch (err) {
+        const error = err as Error;
+        setError(error.message);
       } finally {
         setChecking(false);
       }
